@@ -3,26 +3,35 @@ import { getProducts, searchProducts } from "../api.js";
 
 export default function SearchBar({
   query,
+  appliedQuery = "",
   onQueryChange,
   onSearchStart,
   onSearchResults,
+  onSearchCancel,
   onSearchError,
   debounceMs = 400,
 }) {
   const [isSearching, setIsSearching] = useState(false);
-  const lastFetchedQueryRef = useRef(query.trim());
+  const hasPendingSearchRef = useRef(false);
 
   useEffect(() => {
     const trimmed = query.trim();
 
-    // Prevent duplicate requests when trimmed query has not actually changed
-    if (trimmed === lastFetchedQueryRef.current) {
+    // Prevent duplicate requests when trimmed query matches currently displayed results
+    if (trimmed === appliedQuery) {
+      if (hasPendingSearchRef.current) {
+        hasPendingSearchRef.current = false;
+        setIsSearching(false);
+        onSearchCancel?.();
+      }
       return undefined;
     }
 
     const controller = new AbortController();
+    const delay = trimmed === "" ? 0 : debounceMs;
 
     const timer = setTimeout(async () => {
+      hasPendingSearchRef.current = true;
       setIsSearching(true);
       onSearchStart();
 
@@ -31,25 +40,34 @@ export default function SearchBar({
           ? await searchProducts(trimmed, { signal: controller.signal })
           : await getProducts(undefined, undefined, { signal: controller.signal });
 
-        lastFetchedQueryRef.current = trimmed;
-        onSearchResults(data.products || []);
+        hasPendingSearchRef.current = false;
+        onSearchResults(data.products || [], trimmed);
       } catch (error) {
         if (error.name === "AbortError") {
           return;
         }
+        hasPendingSearchRef.current = false;
         onSearchError(error.message || "Failed to search products.");
       } finally {
         if (!controller.signal.aborted) {
           setIsSearching(false);
         }
       }
-    }, debounceMs);
+    }, delay);
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, debounceMs, onSearchStart, onSearchResults, onSearchError]);
+  }, [
+    query,
+    appliedQuery,
+    debounceMs,
+    onSearchStart,
+    onSearchResults,
+    onSearchCancel,
+    onSearchError,
+  ]);
 
   return (
     <div className="search-bar" role="search">

@@ -26,6 +26,7 @@ export default function App() {
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [appliedQuery, setAppliedQuery] = useState("");
   const [selectedProductId, setSelectedProductId] = useState(null);
 
   const [cartItems, setCartItems] = useState([]);
@@ -70,6 +71,7 @@ export default function App() {
         ? await searchProducts(trimmed)
         : await getProducts();
       setProducts(data.products || []);
+      setAppliedQuery(trimmed);
     } catch (err) {
       setError(err.message || "Failed to load products.");
     } finally {
@@ -107,8 +109,13 @@ export default function App() {
     setError("");
   }, []);
 
-  const handleSearchResults = useCallback((results) => {
+  const handleSearchResults = useCallback((results, queryApplied) => {
     setProducts(results);
+    setAppliedQuery(queryApplied);
+    setProductsLoading(false);
+  }, []);
+
+  const handleSearchCancel = useCallback(() => {
     setProductsLoading(false);
   }, []);
 
@@ -249,9 +256,11 @@ export default function App() {
 
               <SearchBar
                 query={searchQuery}
+                appliedQuery={appliedQuery}
                 onQueryChange={setSearchQuery}
                 onSearchStart={handleSearchStart}
                 onSearchResults={handleSearchResults}
+                onSearchCancel={handleSearchCancel}
                 onSearchError={handleSearchError}
               />
             </section>
@@ -297,6 +306,7 @@ export default function App() {
         onClose={() => setSelectedProductId(null)}
         onAddToCart={handleAddToCart}
         isAdding={addingProductId === selectedProductId}
+        justAdded={justAddedProductId === selectedProductId}
         quantityInCart={
           selectedProductId ? cartQuantityMap[selectedProductId] || 0 : 0
         }

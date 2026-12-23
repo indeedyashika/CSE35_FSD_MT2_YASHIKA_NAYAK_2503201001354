@@ -22,35 +22,65 @@ class HttpError extends Error {
 }
 
 /**
- * Parses and validates that a value is a positive integer (>= 1).
+ * Parses and validates that a value is a strict base-10 positive integer (>= 1).
  */
 function parsePositiveInt(value, fieldName) {
   if (value === undefined || value === null || value === "") {
     throw new HttpError(400, `${fieldName} is required.`);
   }
 
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 1) {
+  if (typeof value === "boolean" || typeof value === "object") {
     throw new HttpError(400, `${fieldName} must be a positive integer.`);
   }
 
-  return parsed;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!/^\d+$/.test(trimmed)) {
+      throw new HttpError(400, `${fieldName} must be a positive integer.`);
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isSafeInteger(parsed) || parsed < 1) {
+      throw new HttpError(400, `${fieldName} must be a positive integer.`);
+    }
+    return parsed;
+  }
+
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+    throw new HttpError(400, `${fieldName} must be a positive integer.`);
+  }
+
+  return value;
 }
 
 /**
- * Parses and validates an optional non-negative integer query parameter (>= 0).
+ * Parses and validates an optional strict base-10 non-negative integer (>= 0).
  */
 function parseOptionalNonNegativeInt(value, fieldName) {
   if (value === undefined || value === "") {
     return null;
   }
 
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 0) {
+  if (typeof value === "boolean" || typeof value === "object") {
     throw new HttpError(400, `${fieldName} must be a non-negative integer.`);
   }
 
-  return parsed;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!/^\d+$/.test(trimmed)) {
+      throw new HttpError(400, `${fieldName} must be a non-negative integer.`);
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isSafeInteger(parsed) || parsed < 0) {
+      throw new HttpError(400, `${fieldName} must be a non-negative integer.`);
+    }
+    return parsed;
+  }
+
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+    throw new HttpError(400, `${fieldName} must be a non-negative integer.`);
+  }
+
+  return value;
 }
 
 /**
@@ -214,7 +244,7 @@ app.get("/products/:id", async (req, res, next) => {
 // 4. POST /cart - Add a product to the cart (or increment quantity if it exists)
 app.post("/cart", async (req, res, next) => {
   try {
-    if (!req.body || typeof req.body !== "object") {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
       throw new HttpError(400, "Request body must be a JSON object.");
     }
 
@@ -278,7 +308,7 @@ app.get("/cart/summary", (req, res) => {
 // 6. PUT /cart/:id - Update the quantity of a cart item
 app.put("/cart/:id", (req, res, next) => {
   try {
-    if (!req.body || typeof req.body !== "object") {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
       throw new HttpError(400, "Request body must be a JSON object.");
     }
 

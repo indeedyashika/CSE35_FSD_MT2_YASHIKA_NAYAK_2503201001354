@@ -6,6 +6,7 @@ export default function ProductModal({
   onClose,
   onAddToCart,
   isAdding,
+  justAdded = false,
   quantityInCart = 0,
 }) {
   const [product, setProduct] = useState(null);
@@ -152,15 +153,19 @@ export default function ProductModal({
 
                 <button
                   type="button"
-                  className="btn btn-primary modal-add-btn"
+                  className={`btn modal-add-btn ${justAdded ? "btn-added" : "btn-primary"}`}
                   onClick={() => onAddToCart(product.id, quantity)}
-                  disabled={isAdding}
+                  disabled={isAdding || product.stock === 0}
                 >
-                  {isAdding ? (
+                  {product.stock === 0 ? (
+                    "Out of Stock"
+                  ) : isAdding ? (
                     <>
                       <span className="spinner" aria-hidden="true" />
                       Adding...
                     </>
+                  ) : justAdded ? (
+                    <>&#10003; Added to Cart</>
                   ) : quantityInCart > 0 ? (
                     `Add to Cart (${quantityInCart} in cart)`
                   ) : (

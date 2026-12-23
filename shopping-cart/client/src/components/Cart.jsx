@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CartItem from "./CartItem.jsx";
 
 export default function Cart({
@@ -13,6 +13,12 @@ export default function Cart({
   onContinueShopping,
 }) {
   const [confirmingClear, setConfirmingClear] = useState(false);
+
+  useEffect(() => {
+    if (items.length === 0 && confirmingClear) {
+      setConfirmingClear(false);
+    }
+  }, [items.length, confirmingClear]);
 
   if (loading) {
     return (

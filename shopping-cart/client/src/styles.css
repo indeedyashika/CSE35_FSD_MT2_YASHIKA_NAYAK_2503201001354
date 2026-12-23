@@ -551,10 +551,6 @@ input:focus-visible {
   font-weight: 600;
   line-height: 1.38;
   color: var(--text);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   min-height: 2.65rem;
 }
 
@@ -921,6 +917,10 @@ input:focus-visible {
   font: inherit;
   text-align: left;
   width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   transition: color 0.15s ease;
 }
 
