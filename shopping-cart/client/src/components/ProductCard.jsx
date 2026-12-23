@@ -1,0 +1,55 @@
+export default function ProductCard({
+  product,
+  onAddToCart,
+  isAdding,
+  quantityInCart = 0,
+}) {
+  const formattedPrice = Number(product.price).toFixed(2);
+  const formattedRating =
+    product.rating !== undefined ? Number(product.rating).toFixed(1) : "N/A";
+
+  return (
+    <article className="product-card">
+      <div className="product-image-wrap">
+        <img
+          src={product.thumbnail}
+          alt={product.title}
+          className="product-image"
+          loading="lazy"
+        />
+        {product.category && (
+          <span className="product-category">{product.category}</span>
+        )}
+      </div>
+
+      <div className="product-body">
+        <h3 className="product-title" title={product.title}>
+          {product.title}
+        </h3>
+
+        <div className="product-meta">
+          <span className="product-price">${formattedPrice}</span>
+          <span className="product-rating" aria-label={`Rated ${formattedRating} out of 5`}>
+            <span className="rating-star" aria-hidden="true">
+              &#9733;
+            </span>
+            {formattedRating}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-primary add-to-cart-btn"
+          onClick={() => onAddToCart(product.id)}
+          disabled={isAdding}
+        >
+          {isAdding
+            ? "Adding..."
+            : quantityInCart > 0
+              ? `Add More (${quantityInCart} in cart)`
+              : "Add to Cart"}
+        </button>
+      </div>
+    </article>
+  );
+}
