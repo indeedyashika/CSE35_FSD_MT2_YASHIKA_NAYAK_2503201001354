@@ -7,6 +7,7 @@ export default function ProductList({
   onClearSearch,
   onAddToCart,
   addingProductId,
+  justAddedProductId,
   cartQuantityMap,
 }) {
   if (loading) {
@@ -29,6 +30,22 @@ export default function ProductList({
   if (!products.length) {
     return (
       <section className="empty-state">
+        <div className="empty-illustration" aria-hidden="true">
+          <svg
+            width="48"
+            height="48"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+            <path d="M8 11h6" />
+          </svg>
+        </div>
         <h2>No products found</h2>
         <p>
           {searchQuery
@@ -56,6 +73,7 @@ export default function ProductList({
           product={product}
           onAddToCart={onAddToCart}
           isAdding={addingProductId === product.id}
+          justAdded={justAddedProductId === product.id}
           quantityInCart={cartQuantityMap[product.id] || 0}
         />
       ))}

@@ -30,6 +30,7 @@ export default function App() {
   const [cartLoading, setCartLoading] = useState(true);
 
   const [addingProductId, setAddingProductId] = useState(null);
+  const [justAddedProductId, setJustAddedProductId] = useState(null);
   const [busyCartItemId, setBusyCartItemId] = useState(null);
   const [isClearingCart, setIsClearingCart] = useState(false);
 
@@ -42,9 +43,15 @@ export default function App() {
 
   useEffect(() => {
     if (!notice) return undefined;
-    const timer = setTimeout(() => setNotice(""), 2500);
+    const timer = setTimeout(() => setNotice(""), 2400);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    if (!justAddedProductId) return undefined;
+    const timer = setTimeout(() => setJustAddedProductId(null), 1400);
+    return () => clearTimeout(timer);
+  }, [justAddedProductId]);
 
   const fetchAllProducts = useCallback(async () => {
     setProductsLoading(true);
@@ -101,7 +108,8 @@ export default function App() {
     try {
       await addToCart(productId, 1);
       await fetchCartData();
-      showNotice("Added to cart.");
+      setJustAddedProductId(productId);
+      showNotice("Item added to your cart");
     } catch (err) {
       setError(err.message || "Could not add item to cart.");
     } finally {
@@ -129,7 +137,7 @@ export default function App() {
     try {
       await removeCartItem(itemId);
       await fetchCartData();
-      showNotice("Item removed from cart.");
+      showNotice("Item removed from cart");
     } catch (err) {
       setError(err.message || "Could not remove item from cart.");
     } finally {
@@ -144,7 +152,7 @@ export default function App() {
       await clearCart();
       setCartItems([]);
       setCartSummary(EMPTY_SUMMARY);
-      showNotice("Cart cleared.");
+      showNotice("Cart cleared");
     } catch (err) {
       setError(err.message || "Could not clear cart.");
     } finally {
@@ -194,12 +202,6 @@ export default function App() {
           </div>
         )}
 
-        {notice && (
-          <div className="alert alert-success" role="status">
-            {notice}
-          </div>
-        )}
-
         {activeView === "shop" ? (
           <>
             <section className="shop-toolbar">
@@ -228,6 +230,7 @@ export default function App() {
               onClearSearch={() => setSearchQuery("")}
               onAddToCart={handleAddToCart}
               addingProductId={addingProductId}
+              justAddedProductId={justAddedProductId}
               cartQuantityMap={cartQuantityMap}
             />
           </>
@@ -254,6 +257,25 @@ export default function App() {
           </>
         )}
       </main>
+
+      {notice && (
+        <div className="toast" role="status" aria-live="polite">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          <span>{notice}</span>
+        </div>
+      )}
     </div>
   );
 }

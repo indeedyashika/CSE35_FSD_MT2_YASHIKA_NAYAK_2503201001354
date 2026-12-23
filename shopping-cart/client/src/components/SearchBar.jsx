@@ -74,14 +74,16 @@ export default function SearchBar({
           className="search-input"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Search products by name (e.g., phone, laptop, perfume)..."
+          placeholder="Search products (e.g., phone, laptop, perfume)..."
           aria-label="Search products"
         />
 
         {isSearching && (
-          <span className="search-status" aria-live="polite">
-            Searching...
-          </span>
+          <span
+            className="spinner search-spinner"
+            aria-label="Searching products"
+            role="status"
+          />
         )}
 
         {query && (

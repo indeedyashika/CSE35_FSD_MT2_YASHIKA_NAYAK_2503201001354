@@ -2,6 +2,7 @@ export default function ProductCard({
   product,
   onAddToCart,
   isAdding,
+  justAdded = false,
   quantityInCart = 0,
 }) {
   const formattedPrice = Number(product.price).toFixed(2);
@@ -29,7 +30,10 @@ export default function ProductCard({
 
         <div className="product-meta">
           <span className="product-price">${formattedPrice}</span>
-          <span className="product-rating" aria-label={`Rated ${formattedRating} out of 5`}>
+          <span
+            className="product-rating"
+            aria-label={`Rated ${formattedRating} out of 5`}
+          >
             <span className="rating-star" aria-hidden="true">
               &#9733;
             </span>
@@ -39,15 +43,22 @@ export default function ProductCard({
 
         <button
           type="button"
-          className="btn btn-primary add-to-cart-btn"
+          className={`btn add-to-cart-btn ${justAdded ? "btn-added" : "btn-primary"}`}
           onClick={() => onAddToCart(product.id)}
           disabled={isAdding}
         >
-          {isAdding
-            ? "Adding..."
-            : quantityInCart > 0
-              ? `Add More (${quantityInCart} in cart)`
-              : "Add to Cart"}
+          {isAdding ? (
+            <>
+              <span className="spinner" aria-hidden="true" />
+              Adding...
+            </>
+          ) : justAdded ? (
+            <>&#10003; Added to Cart</>
+          ) : quantityInCart > 0 ? (
+            `Add More (${quantityInCart})`
+          ) : (
+            "Add to Cart"
+          )}
         </button>
       </div>
     </article>
