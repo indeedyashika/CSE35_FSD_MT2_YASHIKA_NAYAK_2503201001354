@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   addToCart,
   clearCart,
@@ -6,11 +6,13 @@ import {
   getCartSummary,
   getProducts,
   removeCartItem,
+  searchProducts,
   updateCartItem,
 } from "./api.js";
 import Header from "./components/Header.jsx";
 import SearchBar from "./components/SearchBar.jsx";
 import ProductList from "./components/ProductList.jsx";
+import ProductModal from "./components/ProductModal.jsx";
 import Cart from "./components/Cart.jsx";
 
 const EMPTY_SUMMARY = {
@@ -24,6 +26,7 @@ export default function App() {
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState(null);
 
   const [cartItems, setCartItems] = useState([]);
   const [cartSummary, setCartSummary] = useState(EMPTY_SUMMARY);
@@ -36,6 +39,11 @@ export default function App() {
 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  // Ref guards to prevent duplicate mutation requests on rapid clicks
+  const inFlightAddRef = useRef(new Set());
+  const inFlightCartUpdateRef = useRef(new Set());
+  const isClearingRef = useRef(false);
 
   const showNotice = useCallback((message) => {
     setNotice(message);
@@ -53,11 +61,14 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [justAddedProductId]);
 
-  const fetchAllProducts = useCallback(async () => {
+  const fetchProducts = useCallback(async (queryText = "") => {
     setProductsLoading(true);
     setError("");
     try {
-      const data = await getProducts();
+      const trimmed = queryText.trim();
+      const data = trimmed
+        ? await searchProducts(trimmed)
+        : await getProducts();
       setProducts(data.products || []);
     } catch (err) {
       setError(err.message || "Failed to load products.");
@@ -66,8 +77,10 @@ export default function App() {
     }
   }, []);
 
-  const fetchCartData = useCallback(async () => {
-    setCartLoading(true);
+  const fetchCartData = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setCartLoading(true);
+    }
     try {
       const [cartData, summaryData] = await Promise.all([
         getCart(),
@@ -78,14 +91,16 @@ export default function App() {
     } catch (err) {
       setError(err.message || "Failed to load cart.");
     } finally {
-      setCartLoading(false);
+      if (!silent) {
+        setCartLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    fetchAllProducts();
+    fetchProducts();
     fetchCartData();
-  }, [fetchAllProducts, fetchCartData]);
+  }, [fetchProducts, fetchCartData]);
 
   const handleSearchStart = useCallback(() => {
     setProductsLoading(true);
@@ -102,60 +117,78 @@ export default function App() {
     setProductsLoading(false);
   }, []);
 
-  const handleAddToCart = async (productId) => {
+  const handleAddToCart = async (productId, quantity = 1) => {
+    if (inFlightAddRef.current.has(productId)) return;
+    inFlightAddRef.current.add(productId);
     setAddingProductId(productId);
     setError("");
+
     try {
-      await addToCart(productId, 1);
-      await fetchCartData();
+      await addToCart(productId, quantity);
+      await fetchCartData({ silent: true });
       setJustAddedProductId(productId);
-      showNotice("Item added to your cart");
+      showNotice(
+        quantity > 1
+          ? `Added ${quantity} items to your cart`
+          : "Item added to your cart"
+      );
     } catch (err) {
       setError(err.message || "Could not add item to cart.");
     } finally {
+      inFlightAddRef.current.delete(productId);
       setAddingProductId(null);
     }
   };
 
   const handleUpdateQuantity = async (itemId, nextQuantity) => {
-    if (nextQuantity < 1) return;
+    if (nextQuantity < 1 || inFlightCartUpdateRef.current.has(itemId)) return;
+    inFlightCartUpdateRef.current.add(itemId);
     setBusyCartItemId(itemId);
     setError("");
+
     try {
       await updateCartItem(itemId, nextQuantity);
-      await fetchCartData();
+      await fetchCartData({ silent: true });
     } catch (err) {
       setError(err.message || "Could not update item quantity.");
     } finally {
+      inFlightCartUpdateRef.current.delete(itemId);
       setBusyCartItemId(null);
     }
   };
 
   const handleRemoveItem = async (itemId) => {
+    if (inFlightCartUpdateRef.current.has(itemId)) return;
+    inFlightCartUpdateRef.current.add(itemId);
     setBusyCartItemId(itemId);
     setError("");
+
     try {
       await removeCartItem(itemId);
-      await fetchCartData();
+      await fetchCartData({ silent: true });
       showNotice("Item removed from cart");
     } catch (err) {
       setError(err.message || "Could not remove item from cart.");
     } finally {
+      inFlightCartUpdateRef.current.delete(itemId);
       setBusyCartItemId(null);
     }
   };
 
   const handleClearCart = async () => {
+    if (isClearingRef.current) return;
+    isClearingRef.current = true;
     setIsClearingCart(true);
     setError("");
+
     try {
       await clearCart();
-      setCartItems([]);
-      setCartSummary(EMPTY_SUMMARY);
+      await fetchCartData({ silent: true });
       showNotice("Cart cleared");
     } catch (err) {
       setError(err.message || "Could not clear cart.");
     } finally {
+      isClearingRef.current = false;
       setIsClearingCart(false);
     }
   };
@@ -184,7 +217,7 @@ export default function App() {
                 type="button"
                 className="btn-link"
                 onClick={() => {
-                  fetchAllProducts();
+                  fetchProducts(searchQuery);
                   fetchCartData();
                 }}
               >
@@ -228,7 +261,8 @@ export default function App() {
               loading={productsLoading}
               searchQuery={searchQuery}
               onClearSearch={() => setSearchQuery("")}
-              onAddToCart={handleAddToCart}
+              onAddToCart={(productId) => handleAddToCart(productId, 1)}
+              onViewProduct={setSelectedProductId}
               addingProductId={addingProductId}
               justAddedProductId={justAddedProductId}
               cartQuantityMap={cartQuantityMap}
@@ -257,6 +291,16 @@ export default function App() {
           </>
         )}
       </main>
+
+      <ProductModal
+        productId={selectedProductId}
+        onClose={() => setSelectedProductId(null)}
+        onAddToCart={handleAddToCart}
+        isAdding={addingProductId === selectedProductId}
+        quantityInCart={
+          selectedProductId ? cartQuantityMap[selectedProductId] || 0 : 0
+        }
+      />
 
       {notice && (
         <div className="toast" role="status" aria-live="polite">

@@ -6,6 +6,7 @@ export default function ProductList({
   searchQuery,
   onClearSearch,
   onAddToCart,
+  onViewProduct,
   addingProductId,
   justAddedProductId,
   cartQuantityMap,
@@ -72,6 +73,7 @@ export default function ProductList({
           key={product.id}
           product={product}
           onAddToCart={onAddToCart}
+          onViewProduct={onViewProduct}
           isAdding={addingProductId === product.id}
           justAdded={justAddedProductId === product.id}
           quantityInCart={cartQuantityMap[product.id] || 0}

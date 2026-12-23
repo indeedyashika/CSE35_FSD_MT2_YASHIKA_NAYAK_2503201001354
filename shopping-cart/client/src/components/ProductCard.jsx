@@ -1,6 +1,7 @@
 export default function ProductCard({
   product,
   onAddToCart,
+  onViewProduct,
   isAdding,
   justAdded = false,
   quantityInCart = 0,
@@ -11,7 +12,12 @@ export default function ProductCard({
 
   return (
     <article className="product-card">
-      <div className="product-image-wrap">
+      <button
+        type="button"
+        className="product-image-wrap product-image-trigger"
+        onClick={() => onViewProduct?.(product.id)}
+        aria-label={`View details for ${product.title}`}
+      >
         <img
           src={product.thumbnail}
           alt={product.title}
@@ -21,11 +27,17 @@ export default function ProductCard({
         {product.category && (
           <span className="product-category">{product.category}</span>
         )}
-      </div>
+      </button>
 
       <div className="product-body">
         <h3 className="product-title" title={product.title}>
-          {product.title}
+          <button
+            type="button"
+            className="product-title-trigger"
+            onClick={() => onViewProduct?.(product.id)}
+          >
+            {product.title}
+          </button>
         </h3>
 
         <div className="product-meta">

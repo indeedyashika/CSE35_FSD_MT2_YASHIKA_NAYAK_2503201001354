@@ -10,16 +10,17 @@ export default function SearchBar({
   debounceMs = 400,
 }) {
   const [isSearching, setIsSearching] = useState(false);
-  const isFirstRender = useRef(true);
+  const lastFetchedQueryRef = useRef(query.trim());
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
+    const trimmed = query.trim();
+
+    // Prevent duplicate requests when trimmed query has not actually changed
+    if (trimmed === lastFetchedQueryRef.current) {
+      return undefined;
     }
 
-    let isCancelled = false;
-    const trimmed = query.trim();
+    const controller = new AbortController();
 
     const timer = setTimeout(async () => {
       setIsSearching(true);
@@ -27,26 +28,26 @@ export default function SearchBar({
 
       try {
         const data = trimmed
-          ? await searchProducts(trimmed)
-          : await getProducts();
+          ? await searchProducts(trimmed, { signal: controller.signal })
+          : await getProducts(undefined, undefined, { signal: controller.signal });
 
-        if (!isCancelled) {
-          onSearchResults(data.products || []);
-        }
+        lastFetchedQueryRef.current = trimmed;
+        onSearchResults(data.products || []);
       } catch (error) {
-        if (!isCancelled) {
-          onSearchError(error.message || "Failed to search products.");
+        if (error.name === "AbortError") {
+          return;
         }
+        onSearchError(error.message || "Failed to search products.");
       } finally {
-        if (!isCancelled) {
+        if (!controller.signal.aborted) {
           setIsSearching(false);
         }
       }
     }, debounceMs);
 
     return () => {
-      isCancelled = true;
       clearTimeout(timer);
+      controller.abort();
     };
   }, [query, debounceMs, onSearchStart, onSearchResults, onSearchError]);
 
